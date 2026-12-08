@@ -5,6 +5,7 @@ import { DatePickerInput } from '../../atoms/DatePickerInput/DatePickerInput';
 interface DatePickerProps {
   value: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  min?: string;
   max?: string;
   className?: string;
 }
@@ -12,6 +13,7 @@ interface DatePickerProps {
 export const DatePicker: React.FC<DatePickerProps> = ({ 
   value, 
   onChange, 
+  min,
   max, 
   className 
 }) => {
@@ -32,6 +34,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       <DatePickerInput
         value={value}
         onChange={onChange}
+        min={min}
         max={max}
       />
     </DatePickerContainer>

@@ -14,8 +14,10 @@ interface ApodDisplayProps {
   loading: boolean;
   date: string;
   onDateChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  minDate?: string;
   maxDate?: string;
   onFavoriteClick?: () => void;
+  isFavorite?: boolean;
   className?: string;
 }
 
@@ -34,8 +36,10 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
   loading,
   date,
   onDateChange,
+  minDate,
   maxDate,
   onFavoriteClick,
+  isFavorite = false,
   className
 }) => {
   const renderMedia = () => {
@@ -76,6 +80,7 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
       <DatePicker
         value={date}
         onChange={onDateChange}
+        min={minDate}
         max={maxDate}
       />
 
@@ -96,7 +101,7 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
           )}
 
           <FavoritesButton onClick={onFavoriteClick}>
-            ⭐ Adicionar aos Favoritos
+            {isFavorite ? '★ Salvo nos Favoritos' : '⭐ Adicionar aos Favoritos'}
           </FavoritesButton>
         </>
       ) : (

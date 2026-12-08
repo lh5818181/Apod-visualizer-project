@@ -1,5 +1,7 @@
 # Visão Cósmica Sonora: Uma Jornada Estelar e Sonora
 
+🔗 **Demo ao vivo:** https://apod-visualizer-project.vercel.app/
+
 Um aplicativo web interativo que eleva a experiência de explorar o universo, combinando a beleza da astronomia com uma trilha sonora harmoniosa. Utilizando as APIs da NASA e do Spotify, a aplicação busca a "Astronomy Picture of the Day" (APOD) e sugere músicas que se alinham com o tema da imagem, criando uma **experiência imersiva, visualmente deslumbrante e sonoramente envolvente**.
 
 Este projeto foi meticulosamente reestruturado com a metodologia **Atomic Design** para garantir escalabilidade, manutenibilidade e uma arquitetura de componentes robusta. As melhorias de **UI/UX** focam em um design moderno, responsivo e dinâmico, com animações fluidas e uma estética futurista que convida à exploração.
@@ -15,7 +17,7 @@ Este projeto foi meticulosamente reestruturado com a metodologia **Atomic Design
     - **Animações Fluidas**: Transições e micro-interações animadas com Framer Motion, criando uma navegação dinâmica e envolvente.
     - **Loaders Personalizados**: Indicadores de carregamento animados para uma percepção de tempo de espera otimizada.
     - **Responsividade Total**: Experiência otimizada em desktops, tablets e dispositivos móveis.
-- **Favoritos (Em Desenvolvimento)**: Funcionalidade planejada para permitir que o usuário salve suas imagens APOD favoritas em uma galeria pessoal.
+- **Favoritos**: Salve as imagens APOD favoritas no navegador (localStorage) e remova quando quiser — o botão indica se a imagem do dia já está salva.
 - **Direitos Autorais**: Exibição clara dos créditos das imagens, conforme a política de uso da API da NASA.
 
 ## 📋 Índice
@@ -75,10 +77,21 @@ Este projeto foi meticulosamente reestruturado com a metodologia **Atomic Design
 Atualmente, o projeto possui as seguintes funcionalidades completas:
 
 *   Exibição da Imagem Astronômica do Dia (APOD) ou vídeo.
-*   Navegação por data com seletor intuitivo.
+*   Navegação por data com seletor intuitivo (de 16/06/1995, primeira APOD, até hoje).
 *   Busca e exibição de músicas relacionadas via Spotify API.
+*   Favoritos persistidos no navegador (localStorage).
 *   Design responsivo e animações fluidas para uma UX aprimorada.
 *   Arquitetura de componentes baseada em Atomic Design.
+
+---
+
+## ⚠️ Nota de segurança
+
+As chaves da API são lidas de variáveis `VITE_*` e, por isso, **vão parar no bundle JavaScript entregue ao navegador** — qualquer visitante da demo consegue vê-las no código-fonte. Isso é uma limitação da arquitetura atual (front-end estático, sem back-end):
+
+* Use chaves **dedicadas a este projeto** e nunca reutilize credenciais de outros serviços.
+* Se possível, restrinja a chave do Spotify ao uso deste app e rotacione-a periodicamente.
+* A correção definitiva seria um pequeno back-end/proxy que guardasse o `Client Secret` e fizesse as chamadas ao Spotify no lugar do navegador.
 
 ---
 

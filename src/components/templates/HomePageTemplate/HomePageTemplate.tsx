@@ -19,8 +19,10 @@ interface HomePageTemplateProps {
   musicLoading: boolean;
   date: string;
   onDateChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  minDate?: string;
   maxDate?: string;
   onFavoriteClick?: () => void;
+  isFavorite?: boolean;
   className?: string;
 }
 
@@ -49,8 +51,10 @@ export const HomePageTemplate: React.FC<HomePageTemplateProps> = ({
   musicLoading,
   date,
   onDateChange,
+  minDate,
   maxDate,
   onFavoriteClick,
+  isFavorite,
   className
 }) => {
   return (
@@ -83,8 +87,10 @@ export const HomePageTemplate: React.FC<HomePageTemplateProps> = ({
           loading={apodLoading}
           date={date}
           onDateChange={onDateChange}
+          minDate={minDate}
           maxDate={maxDate}
           onFavoriteClick={onFavoriteClick}
+          isFavorite={isFavorite}
         />
 
         {apodData && (

@@ -4,6 +4,7 @@ import { StyledDateInput } from './DatePickerInput.styles';
 interface DatePickerInputProps {
   value: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  min?: string;
   max?: string;
   className?: string;
 }
@@ -11,6 +12,7 @@ interface DatePickerInputProps {
 export const DatePickerInput: React.FC<DatePickerInputProps> = ({ 
   value, 
   onChange, 
+  min,
   max, 
   className 
 }) => {
@@ -19,6 +21,7 @@ export const DatePickerInput: React.FC<DatePickerInputProps> = ({
       type="date"
       value={value}
       onChange={onChange}
+      min={min}
       max={max}
       className={className}
     />
