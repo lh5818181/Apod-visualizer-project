@@ -56,7 +56,7 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
 
     return (
       <ApodImage
-        src={apodData.url || apodData.hdurl}
+        src={apodData.url || apodData.hdurl || ''}
         alt={apodData.title}
       />
     );

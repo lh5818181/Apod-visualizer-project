@@ -10,7 +10,10 @@ const BASE_URL = 'https://api.nasa.gov/planetary/apod';
  * @param date Data no formato 'YYYY-MM-DD'.
  * @returns Dados da APOD ou null em caso de erro.
  */
-export const getAstronomyPicture = async (date: string): Promise<ApodData | null> => {
+export const getAstronomyPicture = async (
+  date: string,
+  options?: { signal?: AbortSignal }
+): Promise<ApodData | null> => {
   // Adiciona uma verificação de segurança, caso a chave não tenha sido configurada
   if (!NASA_API_KEY) {
     console.error("ERRO: A chave da NASA (VITE_NASA_API_KEY) não está configurada!");
@@ -23,6 +26,7 @@ export const getAstronomyPicture = async (date: string): Promise<ApodData | null
         api_key: NASA_API_KEY,
         date: date,
       },
+      signal: options?.signal,
     });
     return response.data;
   } catch (error) {

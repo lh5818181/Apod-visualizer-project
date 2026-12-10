@@ -22,6 +22,7 @@ export const ApodVideoWrapper: React.FC<ApodVideoWrapperProps> = ({
       <iframe
         src={src}
         title={title}
+        sandbox="allow-scripts allow-same-origin allow-presentation"
         allow="autoplay; encrypted-media; fullscreen"
         allowFullScreen
       />

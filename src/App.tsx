@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HomePageTemplate } from './components/templates/HomePageTemplate/HomePageTemplate';
 import { GlobalStyle } from './styles/global';
 import { getAstronomyPicture } from './services/nasaService';
@@ -47,18 +47,35 @@ function App() {
   // Favoritos persistidos no navegador (localStorage)
   const [favorites, setFavorites] = useState<FavoriteApod[]>(() => loadFavorites());
 
+  // Controle da busca de APOD em andamento: permite cancelar a requisição
+  // anterior quando a data muda e ignorar sua resposta caso chegue atrasada.
+  const apodAbortRef = useRef<AbortController | null>(null);
+  const apodRequestRef = useRef(0);
+
   // Função para buscar dados do APOD
   const fetchApodData = useCallback(async (selectedDate: string) => {
+    // Cancela a busca anterior (se houver) e registra esta como a mais recente.
+    apodAbortRef.current?.abort();
+    const controller = new AbortController();
+    apodAbortRef.current = controller;
+    const requestId = ++apodRequestRef.current;
+
     setApodLoading(true);
     setMusicTracks([]); // Limpa a música ao mudar a imagem
     try {
-      const apod = await getAstronomyPicture(selectedDate);
+      const apod = await getAstronomyPicture(selectedDate, { signal: controller.signal });
+      // Resposta de uma data antiga: não sobrescreve a imagem atual.
+      if (requestId !== apodRequestRef.current) return;
       setApodData(apod);
     } catch (error) {
+      if (requestId !== apodRequestRef.current) return;
       console.error('Falha ao carregar APOD', error);
       setApodData(null);
     } finally {
-      setApodLoading(false);
+      // Só apaga o loading se esta ainda for a busca mais recente.
+      if (requestId === apodRequestRef.current) {
+        setApodLoading(false);
+      }
     }
   }, []);
 
@@ -86,6 +103,7 @@ function App() {
   useEffect(() => {
     return () => {
       fetchMusic.cancel();
+      apodAbortRef.current?.abort();
     };
   }, [fetchMusic]);
 

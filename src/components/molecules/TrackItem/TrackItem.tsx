@@ -20,7 +20,7 @@ export const TrackItem: React.FC<TrackItemProps> = ({ track, onClick, className 
     if (onClick) {
       onClick();
     } else {
-      window.open(track.external_urls.spotify, '_blank');
+      window.open(track.external_urls.spotify, '_blank', 'noopener,noreferrer');
     }
   };
 
