@@ -12,6 +12,16 @@ export const ApodDisplayContainer = styled(motion.div)`
   }
 `;
 
+export const SourceText = styled(motion.p)`
+  margin: 0.5rem 0 1rem;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+
+  @media (max-width: 768px) {
+    font-size: 0.8rem;
+  }
+`;
+
 export const CopyrightText = styled(motion.p)`
   margin-top: 1.5rem;
   font-size: 0.875rem;

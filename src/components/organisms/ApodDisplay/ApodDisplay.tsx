@@ -1,5 +1,5 @@
 import React from 'react';
-import { ApodDisplayContainer, CopyrightText, ErrorMessage } from './ApodDisplay.styles';
+import { ApodDisplayContainer, CopyrightText, ErrorMessage, SourceText } from './ApodDisplay.styles';
 import { ApodImage } from '../../atoms/ApodImage/ApodImage';
 import { ApodTitle } from '../../atoms/ApodTitle/ApodTitle';
 import { ApodExplanation } from '../../atoms/ApodExplanation/ApodExplanation';
@@ -87,6 +87,13 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
       {apodData ? (
         <>
           <ApodTitle>{apodData.title}</ApodTitle>
+          <SourceText
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
+            Fonte da imagem: {apodData.source === 'library' ? 'Biblioteca NASA' : 'NASA APOD'}
+          </SourceText>
           {renderMedia()}
           <ApodExplanation>{apodData.explanation}</ApodExplanation>
           
@@ -110,8 +117,8 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
         >
-          <h3>Não foi possível carregar os dados do APOD</h3>
-          <p>Tente selecionar uma data diferente ou verifique sua conexão com a internet.</p>
+          <h3>Não foi possível carregar nenhuma imagem</h3>
+          <p>A NASA está indisponível no momento. Tente selecionar uma data diferente ou volte mais tarde — a trilha sonora continua abaixo.</p>
         </ErrorMessage>
       )}
     </ApodDisplayContainer>

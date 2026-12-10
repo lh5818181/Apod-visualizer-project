@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HomePageTemplate } from './components/templates/HomePageTemplate/HomePageTemplate';
 import { GlobalStyle } from './styles/global';
 import { getAstronomyPicture } from './services/nasaService';
+import { searchLibraryImage, getRandomFallbackTerm } from './services/nasaLibraryService';
 import { searchMusic } from './services/spotifyService';
 import {
   loadFavorites,
@@ -28,6 +29,13 @@ const getKeywords = (title: string): string => {
   );
   return filteredWords.slice(0, 3).join(' '); // Limita a 3 palavras-chave
 };
+
+// Buscas aleatórias para a trilha sonora quando nenhuma imagem carregou
+// (APOD e Biblioteca falharam): a música continua mesmo sem imagem.
+const RANDOM_MUSIC_QUERIES = ['space', 'ambient', 'cosmic', 'stars', 'interstellar', 'nebula'];
+
+const getRandomMusicQuery = (): string =>
+  RANDOM_MUSIC_QUERIES[Math.floor(Math.random() * RANDOM_MUSIC_QUERIES.length)];
 
 function App() {
   // Data da primeira APOD publicada pela NASA (16/06/1995).
@@ -63,7 +71,11 @@ function App() {
     setApodLoading(true);
     setMusicTracks([]); // Limpa a música ao mudar a imagem
     try {
-      const apod = await getAstronomyPicture(selectedDate, { signal: controller.signal });
+      let apod = await getAstronomyPicture(selectedDate, { signal: controller.signal });
+      // APOD fora do ar: tenta uma imagem alternativa na Biblioteca NASA.
+      if (!apod && !controller.signal.aborted) {
+        apod = await searchLibraryImage(getRandomFallbackTerm(), selectedDate, { signal: controller.signal });
+      }
       // Resposta de uma data antiga: não sobrescreve a imagem atual.
       if (requestId !== apodRequestRef.current) return;
       setApodData(apod);
@@ -112,13 +124,17 @@ function App() {
     fetchApodData(date);
   }, [date, fetchApodData]);
 
-  // Effect para buscar música quando o APOD carrega
+  // Effect para buscar música: pelo título da imagem, ou por um tema
+  // aleatório quando nenhuma imagem carregou (APOD e Biblioteca falharam).
   useEffect(() => {
+    if (apodLoading) return;
     if (apodData && apodData.title) {
       const keywords = getKeywords(apodData.title);
       fetchMusic(keywords);
+    } else {
+      fetchMusic(getRandomMusicQuery());
     }
-  }, [apodData, fetchMusic]);
+  }, [apodData, apodLoading, fetchMusic]);
 
   // Handler para mudança de data
   const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {

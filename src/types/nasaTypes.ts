@@ -6,5 +6,7 @@ export interface ApodData {
   service_version?: string;
   title: string;
   url: string;
-  copyright?: string; 
+  copyright?: string;
+  /** Origem da imagem: 'apod' (foto do dia) ou 'library' (Biblioteca NASA, fallback). */
+  source?: 'apod' | 'library';
 }

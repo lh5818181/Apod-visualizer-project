@@ -1,0 +1,355 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index 3671759..8173c3a 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+ import { HomePageTemplate } from './components/templates/HomePageTemplate/HomePageTemplate';
+ import { GlobalStyle } from './styles/global';
+ import { getAstronomyPicture } from './services/nasaService';
++import { searchLibraryImage, getRandomFallbackTerm } from './services/nasaLibraryService';
+ import { searchMusic } from './services/spotifyService';
+ import {
+   loadFavorites,
+@@ -29,6 +30,13 @@ const getKeywords = (title: string): string => {
+   return filteredWords.slice(0, 3).join(' '); // Limita a 3 palavras-chave
+ };
+ 
++// Buscas aleatórias para a trilha sonora quando nenhuma imagem carregou
++// (APOD e Biblioteca falharam): a música continua mesmo sem imagem.
++const RANDOM_MUSIC_QUERIES = ['space', 'ambient', 'cosmic', 'stars', 'interstellar', 'nebula'];
++
++const getRandomMusicQuery = (): string =>
++  RANDOM_MUSIC_QUERIES[Math.floor(Math.random() * RANDOM_MUSIC_QUERIES.length)];
++
+ function App() {
+   // Data da primeira APOD publicada pela NASA (16/06/1995).
+   const APOD_MIN_DATE = '1995-06-16';
+@@ -63,7 +71,11 @@ function App() {
+     setApodLoading(true);
+     setMusicTracks([]); // Limpa a música ao mudar a imagem
+     try {
+-      const apod = await getAstronomyPicture(selectedDate, { signal: controller.signal });
++      let apod = await getAstronomyPicture(selectedDate, { signal: controller.signal });
++      // APOD fora do ar: tenta uma imagem alternativa na Biblioteca NASA.
++      if (!apod && !controller.signal.aborted) {
++        apod = await searchLibraryImage(getRandomFallbackTerm(), selectedDate, { signal: controller.signal });
++      }
+       // Resposta de uma data antiga: não sobrescreve a imagem atual.
+       if (requestId !== apodRequestRef.current) return;
+       setApodData(apod);
+@@ -112,13 +124,17 @@ function App() {
+     fetchApodData(date);
+   }, [date, fetchApodData]);
+ 
+-  // Effect para buscar música quando o APOD carrega
++  // Effect para buscar música: pelo título da imagem, ou por um tema
++  // aleatório quando nenhuma imagem carregou (APOD e Biblioteca falharam).
+   useEffect(() => {
++    if (apodLoading) return;
+     if (apodData && apodData.title) {
+       const keywords = getKeywords(apodData.title);
+       fetchMusic(keywords);
++    } else {
++      fetchMusic(getRandomMusicQuery());
+     }
+-  }, [apodData, fetchMusic]);
++  }, [apodData, apodLoading, fetchMusic]);
+ 
+   // Handler para mudança de data
+   const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+diff --git a/src/components/organisms/ApodDisplay/ApodDisplay.styles.ts b/src/components/organisms/ApodDisplay/ApodDisplay.styles.ts
+index 83b7735..65e97a6 100644
+--- a/src/components/organisms/ApodDisplay/ApodDisplay.styles.ts
++++ b/src/components/organisms/ApodDisplay/ApodDisplay.styles.ts
+@@ -12,6 +12,16 @@ export const ApodDisplayContainer = styled(motion.div)`
+   }
+ `;
+ 
++export const SourceText = styled(motion.p)`
++  margin: 0.5rem 0 1rem;
++  font-size: 0.875rem;
++  color: rgba(255, 255, 255, 0.6);
++
++  @media (max-width: 768px) {
++    font-size: 0.8rem;
++  }
++`;
++
+ export const CopyrightText = styled(motion.p)`
+   margin-top: 1.5rem;
+   font-size: 0.875rem;
+diff --git a/src/components/organisms/ApodDisplay/ApodDisplay.tsx b/src/components/organisms/ApodDisplay/ApodDisplay.tsx
+index 94444fd..68e8cf3 100644
+--- a/src/components/organisms/ApodDisplay/ApodDisplay.tsx
++++ b/src/components/organisms/ApodDisplay/ApodDisplay.tsx
+@@ -1,5 +1,5 @@
+ import React from 'react';
+-import { ApodDisplayContainer, CopyrightText, ErrorMessage } from './ApodDisplay.styles';
++import { ApodDisplayContainer, CopyrightText, ErrorMessage, SourceText } from './ApodDisplay.styles';
+ import { ApodImage } from '../../atoms/ApodImage/ApodImage';
+ import { ApodTitle } from '../../atoms/ApodTitle/ApodTitle';
+ import { ApodExplanation } from '../../atoms/ApodExplanation/ApodExplanation';
+@@ -87,6 +87,13 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
+       {apodData ? (
+         <>
+           <ApodTitle>{apodData.title}</ApodTitle>
++          <SourceText
++            initial={{ opacity: 0 }}
++            animate={{ opacity: 1 }}
++            transition={{ duration: 0.5, delay: 0.2 }}
++          >
++            Fonte da imagem: {apodData.source === 'library' ? 'Biblioteca NASA' : 'NASA APOD'}
++          </SourceText>
+           {renderMedia()}
+           <ApodExplanation>{apodData.explanation}</ApodExplanation>
+           
+@@ -110,8 +117,8 @@ export const ApodDisplay: React.FC<ApodDisplayProps> = ({
+           animate={{ opacity: 1, scale: 1 }}
+           transition={{ duration: 0.5 }}
+         >
+-          <h3>Não foi possível carregar os dados do APOD</h3>
+-          <p>Tente selecionar uma data diferente ou verifique sua conexão com a internet.</p>
++          <h3>Não foi possível carregar nenhuma imagem</h3>
++          <p>A NASA está indisponível no momento. Tente selecionar uma data diferente ou volte mais tarde — a trilha sonora continua abaixo.</p>
+         </ErrorMessage>
+       )}
+     </ApodDisplayContainer>
+diff --git a/src/components/templates/HomePageTemplate/HomePageTemplate.tsx b/src/components/templates/HomePageTemplate/HomePageTemplate.tsx
+index bf2dbe7..8e1112e 100644
+--- a/src/components/templates/HomePageTemplate/HomePageTemplate.tsx
++++ b/src/components/templates/HomePageTemplate/HomePageTemplate.tsx
+@@ -93,13 +93,11 @@ export const HomePageTemplate: React.FC<HomePageTemplateProps> = ({
+           isFavorite={isFavorite}
+         />
+ 
+-        {apodData && (
+-          <MusicPlayerSection
+-            tracks={musicTracks}
+-            loading={musicLoading}
+-            title="Trilha Sonora Cósmica"
+-          />
+-        )}
++        <MusicPlayerSection
++          tracks={musicTracks}
++          loading={musicLoading}
++          title="Trilha Sonora Cósmica"
++        />
+       </MainContent>
+     </PageContainer>
+   );
+diff --git a/src/services/httpUtils.ts b/src/services/httpUtils.ts
+new file mode 100644
+index 0000000..640c8b9
+--- /dev/null
++++ b/src/services/httpUtils.ts
+@@ -0,0 +1,16 @@
++import axios from 'axios';
++
++export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
++
++/**
++ * Erros que valem uma nova tentativa: falha de rede/timeout, 429 e 5xx
++ * (ex.: 503). Erros 4xx (ex.: 400/403) não são tentados de novo.
++ * Requisição cancelada também não.
++ */
++export const isRetryableError = (error: unknown): boolean => {
++  if (!axios.isAxiosError(error)) return false;
++  if (error.code === 'ERR_CANCELED') return false;
++  if (!error.response) return true; // erro de rede ou timeout
++  const status = error.response.status;
++  return status === 429 || status >= 500;
++};
+diff --git a/src/services/nasaLibraryService.ts b/src/services/nasaLibraryService.ts
+new file mode 100644
+index 0000000..55fc7af
+--- /dev/null
++++ b/src/services/nasaLibraryService.ts
+@@ -0,0 +1,107 @@
++import axios from 'axios';
++import type { ApodData } from '../types/nasaTypes';
++import { isRetryableError, sleep } from './httpUtils';
++
++// Biblioteca de Imagens da NASA: outro endereço da NASA, sem chave.
++// Serve como alternativa quando o APOD (api.nasa.gov) está fora do ar.
++const LIBRARY_BASE_URL = 'https://images-api.nasa.gov/search';
++
++// Tempo máximo de espera por tentativa e número de tentativas.
++const REQUEST_TIMEOUT_MS = 10000;
++const MAX_ATTEMPTS = 3;
++const RETRY_DELAYS_MS = [1000, 2000];
++
++// Termos espaciais para buscar uma imagem alternativa quando o APOD falha.
++const FALLBACK_TERMS = ['nebula', 'galaxy', 'moon', 'mars', 'earth', 'aurora', 'star cluster', 'astronaut'];
++
++export const getRandomFallbackTerm = (): string =>
++  FALLBACK_TERMS[Math.floor(Math.random() * FALLBACK_TERMS.length)];
++
++interface LibraryLink {
++  href: string;
++  rel?: string;
++  render?: string;
++}
++
++interface LibraryItem {
++  data?: Array<{
++    title?: string;
++    description?: string;
++    date_created?: string;
++    nasa_id?: string;
++  }>;
++  links?: LibraryLink[];
++}
++
++interface LibrarySearchResponse {
++  collection?: {
++    items?: LibraryItem[];
++  };
++}
++
++/** Prefere a maior prévia disponível (~large.jpg), depois ~medium.jpg e ~small.jpg. */
++const pickImageUrl = (links?: LibraryLink[]): string | null => {
++  if (!links || links.length === 0) return null;
++  const bySize = (suffix: string) => links.find((link) => link.href.includes(suffix));
++  return (
++    bySize('~large.jpg')?.href ??
++    bySize('~medium.jpg')?.href ??
++    bySize('~small.jpg')?.href ??
++    links.find((link) => link.render === 'image')?.href ??
++    null
++  );
++};
++
++/**
++ * Busca uma imagem espacial na Biblioteca da NASA e mapeia para o formato APOD.
++ * @param query Termo da busca (ex.: 'nebula').
++ * @param date Data selecionada no site — usada só para exibição, já que a
++ * imagem da biblioteca não é a foto daquele dia.
++ * @returns Dados da imagem no formato APOD, com source 'library', ou null em caso de erro.
++ */
++export const searchLibraryImage = async (
++  query: string,
++  date: string,
++  options?: { signal?: AbortSignal }
++): Promise<ApodData | null> => {
++  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
++    try {
++      const response = await axios.get<LibrarySearchResponse>(LIBRARY_BASE_URL, {
++        params: { q: query, media_type: 'image', page_size: 10 },
++        signal: options?.signal,
++        timeout: REQUEST_TIMEOUT_MS,
++      });
++      const items = response.data.collection?.items ?? [];
++      const usable = items.filter((item) => pickImageUrl(item.links));
++      if (usable.length === 0) return null;
++      const item = usable[Math.floor(Math.random() * usable.length)];
++      if (!item) return null;
++      const meta = item.data?.[0];
++      const imageUrl = pickImageUrl(item.links);
++      if (!meta || !imageUrl) return null;
++      return {
++        date,
++        title: meta.title ?? 'Imagem da Biblioteca NASA',
++        explanation: meta.description ?? '',
++        url: imageUrl,
++        hdurl: imageUrl,
++        media_type: 'image',
++        service_version: 'v1',
++        source: 'library',
++      };
++    } catch (error) {
++      const aborted = options?.signal?.aborted;
++      const lastAttempt = attempt === MAX_ATTEMPTS;
++      if (aborted || lastAttempt || !isRetryableError(error)) {
++        console.error('Erro ao buscar imagem na Biblioteca NASA:', error);
++        return null;
++      }
++      console.warn(
++        `Tentativa ${attempt} de buscar imagem na Biblioteca NASA falhou; tentando de novo...`,
++        error
++      );
++      await sleep(RETRY_DELAYS_MS[attempt - 1] ?? 2000);
++    }
++  }
++  return null;
++};
+diff --git a/src/services/nasaService.ts b/src/services/nasaService.ts
+index 052251c..6b64526 100644
+--- a/src/services/nasaService.ts
++++ b/src/services/nasaService.ts
+@@ -1,10 +1,18 @@
+ import axios from 'axios';
+ import type { ApodData } from '../types/nasaTypes';
++import { isRetryableError, sleep } from './httpUtils';
+ 
+ // LÊ A CHAVE DO ARQUIVO .env
+ const NASA_API_KEY = import.meta.env.VITE_NASA_API_KEY; 
+ const BASE_URL = 'https://api.nasa.gov/planetary/apod';
+ 
++// Tempo máximo de espera por tentativa e número de tentativas.
++// A API da NASA às vezes responde 503 (fora do ar); nesses casos vale
++// tentar de novo em vez de mostrar o erro de imediato.
++const REQUEST_TIMEOUT_MS = 10000;
++const MAX_ATTEMPTS = 3;
++const RETRY_DELAYS_MS = [1000, 2000];
++
+ /**
+  * Busca a Imagem Astronômica do Dia (APOD) para uma data específica.
+  * @param date Data no formato 'YYYY-MM-DD'.
+@@ -20,17 +28,30 @@ export const getAstronomyPicture = async (
+     return null;
+   }
+   
+-  try {
+-    const response = await axios.get<ApodData>(BASE_URL, {
+-      params: {
+-        api_key: NASA_API_KEY,
+-        date: date,
+-      },
+-      signal: options?.signal,
+-    });
+-    return response.data;
+-  } catch (error) {
+-    console.error("Erro ao buscar a foto da NASA:", error);
+-    return null;
++  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
++    try {
++      const response = await axios.get<ApodData>(BASE_URL, {
++        params: {
++          api_key: NASA_API_KEY,
++          date: date,
++        },
++        signal: options?.signal,
++        timeout: REQUEST_TIMEOUT_MS,
++      });
++      return { ...response.data, source: 'apod' };
++    } catch (error) {
++      const aborted = options?.signal?.aborted;
++      const lastAttempt = attempt === MAX_ATTEMPTS;
++      if (aborted || lastAttempt || !isRetryableError(error)) {
++        console.error("Erro ao buscar a foto da NASA:", error);
++        return null;
++      }
++      console.warn(
++        `Tentativa ${attempt} de buscar a foto da NASA falhou; tentando de novo...`,
++        error
++      );
++      await sleep(RETRY_DELAYS_MS[attempt - 1] ?? 2000);
++    }
+   }
++  return null;
+ };
+\ No newline at end of file
+diff --git a/src/types/nasaTypes.ts b/src/types/nasaTypes.ts
+index 25493a0..1e73e00 100644
+--- a/src/types/nasaTypes.ts
++++ b/src/types/nasaTypes.ts
+@@ -6,5 +6,7 @@ export interface ApodData {
+   service_version?: string;
+   title: string;
+   url: string;
+-  copyright?: string; 
++  copyright?: string;
++  /** Origem da imagem: 'apod' (foto do dia) ou 'library' (Biblioteca NASA, fallback). */
++  source?: 'apod' | 'library';
+ }
+\ No newline at end of file

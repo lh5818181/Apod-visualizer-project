@@ -93,13 +93,11 @@ export const HomePageTemplate: React.FC<HomePageTemplateProps> = ({
           isFavorite={isFavorite}
         />
 
-        {apodData && (
-          <MusicPlayerSection
-            tracks={musicTracks}
-            loading={musicLoading}
-            title="Trilha Sonora Cósmica"
-          />
-        )}
+        <MusicPlayerSection
+          tracks={musicTracks}
+          loading={musicLoading}
+          title="Trilha Sonora Cósmica"
+        />
       </MainContent>
     </PageContainer>
   );
